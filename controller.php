@@ -1,117 +1,114 @@
 <?php
-// controller.php — Routeur de logique / Contrôleur
-// Reçoit le choix, demande les saisies, appelle les services, affiche les résultats
 
 require_once 'services.php';
 
-/**
- * Traite le choix de l'utilisateur.
- * $wallets et $transactions passés par référence pour être modifiés.
- */
-function handleChoix($choix, &$wallets, &$transactions) {
+function routerChoix($choix) {
     switch ($choix) {
-
-        // ─── Option 1 : Créer un Wallet ───────────────────────────────────
-        case 1:
-            echo "\n=== Création d'un Wallet ===\n";
-
-            echo "Numéro de téléphone : ";
-            $telephone = trim(fgets(STDIN));
-
-            echo "Nom du client : ";
-            $nom = trim(fgets(STDIN));
-
-            echo "Solde initial (CFA) : ";
-            $solde = trim(fgets(STDIN));
-
-            echo "Code secret : ";
-            $code = trim(fgets(STDIN));
-
-            $resultat = serviceCreerWallet($wallets, $transactions, $telephone, $nom, $solde, $code);
-            afficherResultat($resultat);
+        case '1':
+            controllerCreerWallet();
             break;
-
-        // ─── Option 2 : Faire un Dépôt ────────────────────────────────────
-        case 2:
-            echo "\n=== Dépôt sur un Wallet ===\n";
-
-            echo "Numéro de téléphone du wallet : ";
-            $telephone = trim(fgets(STDIN));
-
-            echo "Montant à déposer (CFA) : ";
-            $montant = trim(fgets(STDIN));
-
-            $resultat = serviceDeposer($wallets, $transactions, $telephone, $montant);
-            afficherResultat($resultat);
+        case '2':
+            controllerDeposer();
             break;
-
-        // ─── Option 3 : Faire un Retrait ──────────────────────────────────
-        case 3:
-            echo "\n=== Retrait sur un Wallet ===\n";
-
-            echo "Numéro de téléphone du wallet : ";
-            $telephone = trim(fgets(STDIN));
-
-            echo "Montant à retirer (CFA) : ";
-            $montant = trim(fgets(STDIN));
-
-            $resultat = serviceRetirer($wallets, $transactions, $telephone, $montant);
-            afficherResultat($resultat);
+        case '3':
+            controllerRetirer();
             break;
-
-        // ─── Option 4 : Lister les Transactions ───────────────────────────
-        case 4:
-            echo "\n=== Historique des Transactions ===\n";
-            echo "Entrez un numéro de téléphone pour filtrer (ou appuyez sur Entrée pour tout afficher) : ";
-            $telephone = trim(fgets(STDIN));
-
-            $resultat = serviceListerTransactions($wallets, $transactions, $telephone);
-            afficherResultat($resultat);
-
-            if ($resultat['success'] && count($resultat['data']) > 0) {
-                afficherTransactions($resultat['data']);
-            } elseif ($resultat['success']) {
-                echo "Aucune transaction enregistrée.\n";
-            }
-            break;
-
-        default:
-            echo "\n[ERREUR] Choix invalide, veuillez réessayer.\n";
+        case '4':
+            controllerListerTransactions();
             break;
     }
 }
 
-/**
- * Affiche le message de résultat d'une opération (succès ou erreur).
- */
-function afficherResultat($resultat) {
-    if ($resultat['success']) {
-        echo "\n[OK] " . $resultat['message'] . "\n";
-    } else {
-        echo "\n[ERREUR] " . $resultat['message'] . "\n";
-    }
+function controllerCreerWallet() {
+    $wallet = saisirWallet();
+    $resultat = serviceCreerWallet($wallet);
+    echo $resultat . "\n";
 }
 
-/**
- * Affiche le tableau des transactions de manière formatée.
- */
-function afficherTransactions($transactions) {
-    echo "\n";
-    echo str_repeat("-", 75) . "\n";
-    printf("| %-15s | %-15s | %-12s | %-8s | %-13s |\n", "Téléphone", "Type", "Montant (CFA)", "Frais", "Description");
-    echo str_repeat("-", 75) . "\n";
+function controllerDeposer() {
+    // Téléphone valide
+    do {
+        $telephone = readline("Numéro de téléphone : ");
+        if (!validateFormatTelephone($telephone)) {
+            echo "Erreur : doit commencer par 77/78/76/70/75 et contenir 9 chiffres.\n";
+        }
+    } while (!validateFormatTelephone($telephone));
 
-    foreach ($transactions as $t) {
-        printf(
-            "| %-15s | %-15s | %-13s | %-8s | %-13s |\n",
-            $t['telephone'],
-            $t['type'],
-            number_format($t['montant'], 0, ',', ' '),
-            number_format($t['frais'], 0, ',', ' '),
-            substr($t['description'], 0, 13)
-        );
-    }
+    // Montant positif
+    do {
+        $montant = readline("Montant à déposer : ");
+        if (!validateMontantPositif($montant)) {
+            echo "Erreur : le montant doit être strictement positif.\n";
+        }
+    } while (!validateMontantPositif($montant));
 
-    echo str_repeat("-", 75) . "\n";
-    echo "Total : " . count($transactions) . " transaction(s).\n";
+    $resultat = serviceDeposer($telephone, $montant);
+    echo $resultat . "\n";
+}
+function controllerRetirer() {
+    // Téléphone valide
+    do {
+        $telephone = readline("Numéro de téléphone : ");
+        if (!validateFormatTelephone($telephone)) {
+            echo "Erreur : doit commencer par 77/78/76/70/75 et contenir 9 chiffres.\n";
+        }
+    } while (!validateFormatTelephone($telephone));
+
+    // Montant positif
+    do {
+        $montant = readline("Montant à retirer : ");
+        if (!validateMontantPositif($montant)) {
+            echo "Erreur : le montant doit être strictement positif.\n";
+        }
+    } while (!validateMontantPositif($montant));
+
+    $resultat = serviceRetirer($telephone, $montant);
+    echo $resultat . "\n";
+}
+
+function controllerListerTransactions() {
+    $telephone = readline("Téléphone (Entrée pour tout afficher) : ");
+    $resultat = serviceListerTransactions($telephone);
+    echo $resultat . "\n";
+}
+
+function saisirWallet(): array {
+    $wallet = ['client' => '', 'telephone' => '', 'code' => 0, 'solde' => 0];
+
+    // Nom obligatoire
+    do {
+        $wallet['client'] = readline("Veuillez saisir un client : ");
+        if (!validateNotEmpty($wallet['client'])) {
+            echo "Erreur : le nom est obligatoire.\n";
+        }
+    } while (!validateNotEmpty($wallet['client']));
+
+    // Téléphone : 9 chiffres, commence par 77/78/76/70/75
+    do {
+        $wallet['telephone'] = readline("Veuillez saisir un telephone : ");
+        if (!validateFormatTelephone($wallet['telephone'])) {
+            echo "Erreur : doit commencer par 77/78/76/70/75 et contenir 9 chiffres.\n";
+        }
+    } while (!validateFormatTelephone($wallet['telephone']));
+
+    // Code : exactement 4 chiffres
+    do {
+        $wallet['code'] = readline("Veuillez saisir un code (4 chiffres) : ");
+        if (!validateFormatCode($wallet['code'])) {
+            echo "Erreur : le code doit contenir exactement 4 chiffres.\n";
+        }
+    } while (!validateFormatCode($wallet['code']));
+
+    // Solde >= 0
+    do {
+        $wallet['solde'] = readline("Veuillez saisir un solde : ");
+        if (!validateSoldeInitial($wallet['solde'])) {
+            echo "Erreur : le solde doit être positif ou nul (>= 0).\n";
+        }
+    } while (!validateSoldeInitial($wallet['solde']));
+
+    $wallet['code']  = (int)$wallet['code'];
+    $wallet['solde'] = (float)$wallet['solde'];
+
+    return $wallet;
 }

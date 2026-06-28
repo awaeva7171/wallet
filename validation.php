@@ -1,31 +1,69 @@
 <?php
-// validator.php — Fonctions de validation (Partie A : sans fonctions natives de tableau)
 
-/**
- * Vérifie qu'une valeur n'est pas vide (chaîne non vide après trim)
- */
-function validateNotEmpty($value) {
-    return trim($value) !== '';
+// ── Vérifier qu'une valeur n'est pas vide ────────────────
+function validateNotEmpty($valeur) {
+    return trim($valeur) !== '';
 }
 
-/**
- * Vérifie que le solde initial est >= 0
- */
+// ── Vérifier le format du téléphone ─────────────────────
+// 9 chiffres, commence par 77/78/76/70/75
+function validateFormatTelephone($telephone) {
+    $telephone = trim($telephone);
+
+    // Doit contenir exactement 9 chiffres
+    if (strlen($telephone) !== 9) {
+        return false;
+    }
+
+    // Doit être composé uniquement de chiffres
+    for ($i = 0; $i < strlen($telephone); $i++) {
+        if ($telephone[$i] < '0' || $telephone[$i] > '9') {
+            return false;
+        }
+    }
+
+    // Doit commencer par 77, 78, 76, 70 ou 75
+    $debut = $telephone[0] . $telephone[1];
+    $prefixes = ['77', '78', '76', '70', '75'];
+    foreach ($prefixes as $prefix) {
+        if ($debut === $prefix) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// ── Vérifier le format du code (4 chiffres) ─────────────
+function validateFormatCode($code) {
+    $code = trim((string)$code);
+
+    // Doit contenir exactement 4 caractères
+    if (strlen($code) !== 4) {
+        return false;
+    }
+
+    // Doit être composé uniquement de chiffres
+    for ($i = 0; $i < strlen($code); $i++) {
+        if ($code[$i] < '0' || $code[$i] > '9') {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+// ── Vérifier que le solde est >= 0 ──────────────────────
 function validateSoldeInitial($solde) {
     return is_numeric($solde) && (float)$solde >= 0;
 }
 
-/**
- * Vérifie qu'un montant est strictement positif
- */
+// ── Vérifier que le montant est strictement positif ─────
 function validateMontantPositif($montant) {
     return is_numeric($montant) && (float)$montant > 0;
 }
 
-/**
- * Vérifie que le numéro de téléphone est unique dans le tableau $wallets
- * Sans in_array : boucle manuelle
- */
+// ── Vérifier l'unicité du téléphone ─────────────────────
 function validateTelephoneUnique($telephone, $wallets) {
     foreach ($wallets as $wallet) {
         if ($wallet['telephone'] === trim($telephone)) {
@@ -35,60 +73,17 @@ function validateTelephoneUnique($telephone, $wallets) {
     return true;
 }
 
-/**
- * Vérifie que le code secret est unique dans le tableau $wallets
- */
+// ── Vérifier l'unicité du code ───────────────────────────
 function validateCodeUnique($code, $wallets) {
     foreach ($wallets as $wallet) {
-        if ($wallet['code'] === trim($code)) {
+        if ($wallet['code'] === (int)$code) {
             return false;
         }
     }
     return true;
 }
 
-/**
- * Vérifie que le numéro de téléphone existe dans les wallets
- * Retourne le wallet trouvé ou null
- */
-function validateTelephoneExiste($telephone, $wallets) {
-    foreach ($wallets as $wallet) {
-        if ($wallet['telephone'] === trim($telephone)) {
-            return $wallet;
-        }
-    }
-    return null;
-}
-
-/**
- * Vérifie que le solde est suffisant pour couvrir montant + frais
- */
+// ── Vérifier que le solde est suffisant ─────────────────
 function validateSoldeSuffisant($solde, $montant, $frais) {
     return $solde >= ($montant + $frais);
-}
-// Vérifie que le téléphone commence par 77, 78, 75, 70 ou 76
-// et contient exactement 9 chiffres
-function validateFormatTelephone($telephone) {
-    $telephone = trim($telephone);
-    
-    // Doit contenir exactement 9 chiffres
-    if (!preg_match('/^[0-9]{9}$/', $telephone)) {
-        return false;
-    }
-    
-    // Doit commencer par 77, 78, 75, 70 ou 76
-    $prefixes = ['77', '78', '75', '70', '76'];
-    $debut = substr($telephone, 0, 2);
-    
-    foreach ($prefixes as $prefix) {
-        if ($debut === $prefix) {
-            return true;
-        }
-    }
-    return false;
-}
-
-// Vérifie que le code contient exactement 4 chiffres
-function validateFormatCode($code) {
-    return preg_match('/^[0-9]{4}$/', trim($code));
 }
